@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     app_title: str = "SkinScan"
 
     # Default model used when the request body does not specify one.
-    default_model: str = "openai/gpt-4o"
+    default_model: str = "google/gemini-2.5-flash" 
 
     # Upstream request timeout in seconds.
     request_timeout: float = 60.0

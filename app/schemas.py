@@ -47,9 +47,5 @@ class SkinAnalysisRequest(BaseModel):
 
 
 class SkinAnalysisResponse(BaseModel):
-    model: str = Field(description="The fully-resolved model slug that was called.")
-    content: str = Field(description="The model's skin analysis response text.")
-    raw: dict[str, Any] = Field(
-        default_factory=dict,
-        description="The raw OpenRouter completion response (usage, id, etc.).",
-    )
+    skin_report: dict[str, Any] = Field(description="The parsed skin analysis report.")
+    timestamp: str = Field(description="Unix timestamp (seconds) when the analysis was produced.")

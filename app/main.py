@@ -4,7 +4,12 @@ Exposes a single endpoint that takes a base64 face image plus a configurable
 OpenRouter model/provider and returns a skin analysis produced by the LLM.
 """
 
+import json
+import re
+import time
+
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 
 from .config import Settings, get_settings
 from .openrouter import (
@@ -20,6 +25,14 @@ app = FastAPI(
     title="SkinScan API",
     description="Skin analysis over OpenRouter-hosted vision models.",
     version="0.1.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
@@ -56,4 +69,18 @@ async def skin_analysis(
             detail="Unexpected response shape from OpenRouter.",
         )
 
-    return SkinAnalysisResponse(model=model, content=content, raw=result)
+    # Strip markdown code fences if present (```json ... ``` or ``` ... ```)
+    clean = re.sub(r"^```(?:json)?\s*|\s*```$", "", content.strip())
+    try:
+        parsed = json.loads(clean)
+    except json.JSONDecodeError:
+        raise HTTPException(
+            status_code=502,
+            detail="Model returned non-JSON content.",
+        )
+
+    skin_report = parsed.get("skin_report", parsed)
+    return SkinAnalysisResponse(
+        skin_report=skin_report,
+        timestamp=str(int(time.time())),
+    )
