@@ -4,6 +4,7 @@ Exposes a single endpoint that takes a base64 face image plus a configurable
 OpenRouter model/provider and returns a skin analysis produced by the LLM.
 """
 
+import asyncio
 import json
 import re
 import time
@@ -12,6 +13,7 @@ from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from .config import Settings, get_settings
+from .firebase import get_firestore_client
 from .openrouter import (
     OpenRouterError,
     analyze_image,
@@ -19,7 +21,7 @@ from .openrouter import (
     to_data_uri,
 )
 from .prompts import SKIN_ANALYSIS_SYSTEM_PROMPT
-from .schemas import SkinAnalysisRequest, SkinAnalysisResponse
+from .schemas import SkinAnalysisRequest, SkinAnalysisResponse, UserReportsResponse
 
 app = FastAPI(
     title="SkinScan API",
@@ -84,3 +86,32 @@ async def skin_analysis(
         skin_report=skin_report,
         timestamp=str(int(time.time())),
     )
+
+
+@app.get("/api/reports/{user_id}", response_model=UserReportsResponse)
+async def get_user_reports(user_id: str) -> UserReportsResponse:
+    db = get_firestore_client()
+
+    def _fetch():
+        user_doc = db.collection("users").document(user_id).get()
+        if not user_doc.exists:
+            return None, None
+
+        report_ids: list[str] = user_doc.to_dict().get("reports", [])
+        if not report_ids:
+            return user_id, []
+
+        refs = [db.collection("reports").document(rid) for rid in report_ids]
+        docs = db.get_all(refs)
+        results = []
+        for doc in docs:
+            if doc.exists:
+                results.append({"id": doc.id, **doc.to_dict()})
+        return user_id, results
+
+    uid, reports = await asyncio.to_thread(_fetch)
+
+    if uid is None:
+        raise HTTPException(status_code=404, detail=f"User '{user_id}' not found.")
+
+    return UserReportsResponse(user_id=uid, reports=reports)

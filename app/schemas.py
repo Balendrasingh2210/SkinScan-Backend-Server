@@ -49,3 +49,8 @@ class SkinAnalysisRequest(BaseModel):
 class SkinAnalysisResponse(BaseModel):
     skin_report: dict[str, Any] = Field(description="The parsed skin analysis report.")
     timestamp: str = Field(description="Unix timestamp (seconds) when the analysis was produced.")
+
+
+class UserReportsResponse(BaseModel):
+    user_id: str = Field(description="The user whose reports were fetched.")
+    reports: list[dict[str, Any]] = Field(description="List of report documents from the reports collection.")

@@ -17,10 +17,16 @@ class Settings(BaseSettings):
     app_title: str = "SkinScan"
 
     # Default model used when the request body does not specify one.
-    default_model: str = "google/gemini-2.5-flash" 
+    default_model: str = "google/gemini-2.5-flash"
 
     # Upstream request timeout in seconds.
     request_timeout: float = 60.0
+
+    # Firebase — provide exactly one of these two:
+    # Path to the service account JSON file downloaded from Firebase Console.
+    firebase_credentials_path: str = ""
+    # The raw JSON content of the service account file (useful for env-based deploys).
+    firebase_credentials_json: str = ""
 
 
 @lru_cache
